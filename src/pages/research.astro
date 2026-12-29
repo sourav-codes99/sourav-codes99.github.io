@@ -1,0 +1,47 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import PageIntro from "@/components/PageIntro.astro";
+import ResearchCard from "@/components/ResearchCard.astro";
+import { researchIntro, researchInterests } from "@/data/profile";
+import config from "@/config";
+
+const papers = (await getCollection("research")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+---
+
+<Layout
+  title={`Research | ${config.site.title}`}
+  description="Research by Sourav Mohon Biswas in Bangla NLP, transformer models and machine learning."
+>
+  <Header />
+  <main id="main-content" class="app-layout pb-10">
+    <PageIntro eyebrow="Research" title="From questions to evidence." description={researchIntro} />
+
+    <section class="border-border border-b py-4" aria-label="Papers and presentations">
+      {papers.map(p => <ResearchCard paper={p} />)}
+    </section>
+
+    <section class="pt-10" aria-labelledby="interests">
+      <h2 id="interests" class="text-2xl font-semibold tracking-wide">Research interests</h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-3">
+        {
+          researchInterests.map(i => (
+            <div class="border-border rounded-lg border p-4">
+              <h3 class="text-accent font-semibold">{i.title}</h3>
+              <p class="mt-2 text-sm">{i.body}</p>
+            </div>
+          ))
+        }
+      </div>
+      <p class="mt-8">
+        I also write about what I learn along the way.{" "}
+        <a href="/writing" class="text-accent underline underline-offset-4">Read my writing</a>
+      </p>
+    </section>
+  </main>
+  <Footer />
+</Layout>

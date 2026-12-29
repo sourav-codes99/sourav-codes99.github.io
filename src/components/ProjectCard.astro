@@ -1,0 +1,44 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Chips from "./Chips.astro";
+
+type Props = { project: CollectionEntry<"projects">; index: number };
+const { project, index } = Astro.props;
+const { title, category, description, tags, liveUrl, repoUrl } = project.data;
+const detailUrl = `/projects/${project.id}/`;
+const number = String(index + 1).padStart(2, "0");
+const linkCls = "text-accent underline underline-offset-4 hover:decoration-dashed";
+---
+
+<li class="border-border border-b py-6 last:border-b-0">
+  <div class="text-muted-foreground flex justify-between text-xs tracking-wide uppercase">
+    <span>{category}</span>
+    <span aria-hidden="true">{number}</span>
+  </div>
+  <h3 class="mt-1 text-lg font-semibold">
+    <a href={detailUrl} class="text-accent decoration-dashed underline-offset-4 hover:underline">
+      {title}
+    </a>
+  </h3>
+  <p class="mt-2">{description}</p>
+  <Chips items={tags} label={`Technologies for ${title}`} />
+  <div class="flex flex-wrap gap-x-5 gap-y-1">
+    <a href={detailUrl} class={linkCls}>
+      View details<span class="sr-only"> for {title}</span>
+    </a>
+    {
+      liveUrl && (
+        <a href={liveUrl} target="_blank" rel="noopener" class={linkCls}>
+          Live site<span class="sr-only"> for {title}</span>
+        </a>
+      )
+    }
+    {
+      repoUrl && (
+        <a href={repoUrl} target="_blank" rel="noopener" class={linkCls}>
+          GitHub<span class="sr-only"> repository for {title}</span>
+        </a>
+      )
+    }
+  </div>
+</li>

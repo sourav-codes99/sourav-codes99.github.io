@@ -1,0 +1,55 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import PageIntro from "@/components/PageIntro.astro";
+import Card from "@/components/Card.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import config from "@/config";
+
+const posts = getSortedPosts(await getCollection("posts", ({ data }) => !data.draft));
+const linkCls = "text-accent underline underline-offset-4 hover:decoration-dashed";
+---
+
+<Layout
+  title={`Writing | ${config.site.title}`}
+  description="Notes, resources and observations from learning and building."
+>
+  <Header />
+  <main id="main-content" class="app-layout pb-10">
+    <PageIntro
+      eyebrow="Writing"
+      title="Thinking out loud."
+      description="Notes, resources and observations from learning and building."
+    >
+      <nav aria-label="Writing tools" class="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <a href="/search" class={linkCls}>Search</a>
+        <a href="/tags" class={linkCls}>Browse by tags</a>
+        <a href="/archives" class={linkCls}>Archives</a>
+        <a href="/rss.xml" class={linkCls}>RSS feed</a>
+      </nav>
+    </PageIntro>
+
+    {
+      posts.length > 0 ? (
+        <ul>
+          {posts.map(data => (
+            <Card {...data} />
+          ))}
+        </ul>
+      ) : (
+        <p class="py-8">First posts are on the way. Check back soon.</p>
+      )
+    }
+
+    {
+      posts.length > 0 && (
+        <p class="mt-6">
+          <a href="/posts" class={linkCls}>Browse paginated posts</a>
+        </p>
+      )
+    }
+  </main>
+  <Footer />
+</Layout>

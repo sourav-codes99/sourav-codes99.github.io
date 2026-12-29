@@ -1,0 +1,201 @@
+---
+import { existsSync } from "node:fs";
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import IconRss from "@/assets/icons/IconRss.svg";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Socials from "@/components/Socials.astro";
+import Card from "@/components/Card.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import GitHubCalendar from "@/components/GitHubCalendar.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import ResearchCard from "@/components/ResearchCard.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { useTranslations } from "@/i18n";
+import { profile, experience } from "@/data/profile";
+import config from "@/config";
+
+const { socials, posts: postsConfig } = config;
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const t = useTranslations(locale);
+
+const posts = await getCollection("posts");
+const sortedPosts = getSortedPosts(posts);
+const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
+const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
+const homePath = getRelativeLocaleUrl(locale, "");
+
+const projects = (await getCollection("projects"))
+  .filter(p => p.data.featured)
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
+const research = (await getCollection("research"))
+  .filter(r => r.data.featured)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+// The resume link appears once public/resume.pdf exists.
+const hasResume = existsSync(`public${profile.resumeUrl}`);
+
+const sectionHead = "flex items-baseline justify-between gap-3";
+const moreLink = "text-accent text-sm underline underline-offset-4 hover:decoration-dashed";
+---
+
+<Layout title={`${config.site.title} | ${profile.roles[2]}`}>
+  <Header />
+  <main
+    id="main-content"
+    data-layout="index"
+    data-home-path={homePath}
+    class="app-layout my-1"
+  >
+    <!-- Hero -->
+    <section id="hero" class="border-border border-b pt-8 pb-6">
+      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
+        Hi, I’m {profile.name}
+      </h1>{" "}
+      <a
+        target="_blank"
+        href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
+        class="inline-block"
+        aria-label="RSS Feed"
+        title="RSS Feed"
+      >
+        <IconRss width={20} height={20} class="stroke-accent scale-125 stroke-3" />
+        <span class="sr-only">RSS Feed</span>
+      </a>
+
+      <p class="text-accent mb-4 text-sm font-semibold">
+        {profile.roles.join(" | ")}
+      </p>
+      <p>
+        <strong>{profile.fullName}</strong>{" "}{profile.intro[0]}
+      </p>
+      <p class="mt-3">{profile.intro[1]}</p>
+
+      <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="sr-only">Connect with me</span>
+        {socials.length > 0 && <Socials />}
+        {
+          hasResume && (
+            <a
+              href={profile.resumeUrl}
+              target="_blank"
+              rel="noopener"
+              class={moreLink + " text-base"}
+            >
+              View Resume
+            </a>
+          )
+        }
+      </div>
+    </section>
+
+    <!-- GitHub -->
+    <div class="border-border border-b">
+      <GitHubCalendar user={profile.githubUser} />
+    </div>
+
+    <!-- Projects -->
+    <section id="projects" class="border-border border-b pt-12 pb-6">
+      <div class={sectionHead}>
+        <h2 class="text-2xl font-semibold tracking-wide">Projects</h2>
+        <a href="/projects" class={moreLink}>All projects</a>
+      </div>
+      <ul>
+        {projects.map((p, i) => <ProjectCard project={p} index={i} />)}
+      </ul>
+    </section>
+
+    <!-- Research -->
+    {
+      research.length > 0 && (
+        <section id="research" class="border-border border-b pt-12 pb-6">
+          <div class={sectionHead}>
+            <h2 class="text-2xl font-semibold tracking-wide">Research</h2>
+            <a href="/research" class={moreLink}>More research</a>
+          </div>
+          {research.map(r => <ResearchCard paper={r} />)}
+        </section>
+      )
+    }
+
+    <!-- Experience -->
+    <section id="experience" class="border-border border-b pt-12 pb-6">
+      <h2 class="text-2xl font-semibold tracking-wide">Experience</h2>
+      <ul>
+        {
+          experience.map(e => (
+            <li class="border-border border-b py-5 last:border-b-0">
+              <h3 class="text-accent text-lg font-semibold">{e.role}</h3>
+              <p class="mt-2 text-sm">{e.org}</p>
+              <p class="text-muted-foreground mt-2 text-sm">{e.period}</p>
+              <p class="mt-3">{e.summary}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- Featured posts -->
+    {
+      featuredPosts.length > 0 && (
+        <section
+          id="featured"
+          class:list={["pt-12 pb-6", { "border-border border-b": recentPosts.length > 0 }]}
+        >
+          <h2 class="text-2xl font-semibold tracking-wide">{t.home.featured}</h2>
+          <ul>
+            {featuredPosts.map(data => (
+              <Card variant="h3" {...data} />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <!-- Recent posts -->
+    {
+      recentPosts.length > 0 && (
+        <section id="recent-posts" class="pt-12 pb-6">
+          <h2 class="text-2xl font-semibold tracking-wide">{t.home.recentPosts}</h2>
+          <ul>
+            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
+              <Card variant="h3" {...data} />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <!-- About -->
+    <section id="about" class="border-border border-b pt-12 pb-6">
+      <div class={sectionHead}>
+        <h2 class="text-2xl font-semibold tracking-wide">About</h2>
+        <a href="/about" class={moreLink}>More about me</a>
+      </div>
+      <p class="mt-4">{profile.aboutTeaser}</p>
+    </section>
+
+    <div class="my-8 text-center">
+      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
+        {t.home.allPosts}
+        <IconArrowRight class="inline-block rtl:-rotate-180" />
+      </LinkButton>
+    </div>
+  </main>
+  <Footer />
+</Layout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const indexLayout = (document.querySelector("#main-content") as HTMLElement)?.dataset;
+    const baseRoot = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+    if (indexLayout?.layout) {
+      sessionStorage.setItem("backUrl", indexLayout.homePath ?? baseRoot);
+    }
+  });
+</script>

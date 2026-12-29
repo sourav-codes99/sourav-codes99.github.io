@@ -1,0 +1,146 @@
+---
+// Live GitHub contribution calendar. Data comes from the public
+// github-contributions-api.jogruber.de service, fetched in the browser,
+// so it stays up to date without rebuilding the site.
+type Props = { user: string };
+const { user } = Astro.props;
+---
+
+<section class="pt-10 pb-6" aria-labelledby="gh-title">
+  <div class="mb-3 flex items-baseline justify-between gap-3">
+    <h2 id="gh-title" class="text-xl font-semibold tracking-wide">GitHub Contributions</h2>
+    <a
+      href={`https://github.com/${user}`}
+      target="_blank"
+      rel="noopener"
+      class="text-accent text-sm underline underline-offset-4"
+    >
+      @{user}
+    </a>
+  </div>
+
+  <div class="gh-cal border-border rounded-lg border p-4" data-user={user}>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <span class="gh-label text-sm">Activity</span>
+      <div class="gh-years flex gap-1" role="group" aria-label="Contribution year"></div>
+    </div>
+    <div class="overflow-x-auto pb-1">
+      <div class="flex gap-1">
+        <div class="gh-days text-muted-foreground grid text-[10px]" aria-hidden="true">
+          <span></span><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+        </div>
+        <div
+          class="gh-grid"
+          role="img"
+          aria-label="GitHub contribution calendar. Scroll horizontally on small screens."
+        >
+        </div>
+      </div>
+    </div>
+    <div class="text-muted-foreground mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="gh-total">Loading contributions…</span>
+      <span class="flex items-center gap-1" aria-label="Contribution intensity from less to more">
+        Less
+        <i class="gh-l0 gh-cell"></i><i class="gh-l1 gh-cell"></i><i class="gh-l2 gh-cell"></i><i class="gh-l3 gh-cell"></i><i class="gh-l4 gh-cell"></i>
+        More
+      </span>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .gh-cal {
+    --gh0: #ebedf0; --gh1: #9be9a8; --gh2: #40c463; --gh3: #30a14e; --gh4: #216e39;
+  }
+  [data-theme="dark"] .gh-cal {
+    --gh0: #343f60; --gh1: #0e4429; --gh2: #006d32; --gh3: #26a641; --gh4: #39d353;
+  }
+  .gh-cell { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
+  .gh-l0 { background: var(--gh0); } .gh-l1 { background: var(--gh1); }
+  .gh-l2 { background: var(--gh2); } .gh-l3 { background: var(--gh3); }
+  .gh-l4 { background: var(--gh4); }
+  .gh-days, .gh-grid {
+    grid-template-rows: 14px repeat(7, 11px);
+    gap: 3px;
+  }
+  .gh-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 11px; font-size: 10px; }
+  .gh-grid .gh-month { white-space: nowrap; color: var(--muted-foreground); }
+  .gh-years button { font-size: 13px; padding: 2px 10px; border-radius: 6px; cursor: pointer; }
+  .gh-years button[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground); }
+</style>
+
+<script>
+  type Day = { date: string; count: number; level: number };
+  type Data = { total: Record<string, number>; contributions: Day[] };
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const cache = new Map<string, Data>();
+
+  function render(root: HTMLElement, data: Data, year: number) {
+    const grid = root.querySelector<HTMLElement>(".gh-grid")!;
+    const days = data.contributions.filter(d => d.date.startsWith(String(year)));
+    const total = days.reduce((s, d) => s + d.count, 0);
+    root.querySelector(".gh-label")!.textContent = `${year} activity`;
+    root.querySelector(".gh-total")!.textContent = `${total} contribution${total === 1 ? "" : "s"} in ${year}`;
+    grid.innerHTML = "";
+    if (!days.length) return;
+    const pad = new Date(days[0].date + "T00:00:00").getDay();
+    const cells: (Day | null)[] = [...Array(pad).fill(null), ...days];
+    let lastMonth = -1;
+    for (let w = 0; w * 7 < cells.length; w++) {
+      const week = cells.slice(w * 7, w * 7 + 7);
+      const label = document.createElement("span");
+      label.className = "gh-month";
+      const first = week.find(Boolean);
+      if (first) {
+        const m = +first.date.slice(5, 7) - 1;
+        if (m !== lastMonth && first.date.slice(8) <= "07") label.textContent = MONTHS[m];
+        lastMonth = m;
+      }
+      grid.appendChild(label);
+      for (let r = 0; r < 7; r++) {
+        const c = week[r];
+        const cell = document.createElement("span");
+        cell.className = `gh-cell gh-l${c ? c.level : 0}`;
+        if (c) cell.title = `${c.count} contribution${c.count === 1 ? "" : "s"} on ${c.date}`;
+        else cell.style.visibility = "hidden";
+        grid.appendChild(cell);
+      }
+    }
+  }
+
+  async function init() {
+    const root = document.querySelector<HTMLElement>(".gh-cal");
+    if (!root) return;
+    const user = root.dataset.user!;
+    try {
+      let data = cache.get(user);
+      if (!data) {
+        const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${user}`);
+        if (!res.ok) throw new Error(String(res.status));
+        data = (await res.json()) as Data;
+        cache.set(user, data);
+      }
+      const years = Object.keys(data.total).map(Number).sort((a, b) => b - a).slice(0, 4);
+      const yearsEl = root.querySelector(".gh-years")!;
+      yearsEl.innerHTML = "";
+      years.forEach((y, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = String(y);
+        b.setAttribute("aria-pressed", String(i === 0));
+        b.addEventListener("click", () => {
+          yearsEl.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
+          b.setAttribute("aria-pressed", "true");
+          render(root, data!, y);
+        });
+        yearsEl.appendChild(b);
+      });
+      render(root, data, years[0] ?? new Date().getFullYear());
+    } catch {
+      root.querySelector(".gh-total")!.innerHTML =
+        `Couldn't load contributions right now. See them on <a class="text-accent underline" href="https://github.com/${user}">GitHub</a>.`;
+    }
+  }
+
+  document.addEventListener("astro:page-load", init);
+</script>

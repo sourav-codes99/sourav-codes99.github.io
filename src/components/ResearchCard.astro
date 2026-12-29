@@ -1,0 +1,39 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Chips from "./Chips.astro";
+import { profile } from "@/data/profile";
+
+type Props = { paper: CollectionEntry<"research"> };
+const { paper } = Astro.props;
+const { title, type, authors, venue, status, date, summary, tags, url } = paper.data;
+const when = date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+---
+
+<article class="py-4">
+  <p class="text-muted-foreground text-xs">{type}</p>
+  <h3 class="mt-1 text-lg font-semibold">
+    {
+      url ? (
+        <a href={url} target="_blank" rel="noopener" class="text-accent decoration-dashed underline-offset-4 hover:underline">
+          {title}
+        </a>
+      ) : (
+        <span class="text-accent">{title}</span>
+      )
+    }
+  </h3>
+  <p class="mt-2 text-sm">
+    {
+      authors.map((a, i) => (
+        <>
+          {a === profile.fullName ? <strong>{a}</strong> : a}
+          {i < authors.length - 1 && ", "}
+        </>
+      ))
+    }
+  </p>
+  <p class="mt-2 text-sm">{venue}</p>
+  <p class="text-accent mt-2 text-sm">{status} · {when}</p>
+  <p class="mt-3">{summary}</p>
+  <Chips items={tags} label="Research topics" />
+</article>

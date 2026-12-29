@@ -1,0 +1,84 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Chips from "@/components/Chips.astro";
+import config from "@/config";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects");
+  return projects.map(project => ({ params: { slug: project.id }, props: { project } }));
+}
+
+type Props = { project: CollectionEntry<"projects"> };
+const { project } = Astro.props;
+const { title, category, description, tags, liveUrl, repoUrl, cover, coverAlt, glance, explore, date } =
+  project.data;
+const { Content } = await render(project);
+const linkCls = "text-accent underline underline-offset-4 hover:decoration-dashed";
+---
+
+<Layout title={`${title} | ${config.site.title}`} description={description}>
+  <Header />
+  <main id="main-content" class="app-layout pb-10">
+    <a href="/projects" class={`${linkCls} mt-8 inline-block`}>← All projects</a>
+
+    <p class="text-muted-foreground mt-6 text-xs tracking-wide uppercase">{category}</p>
+    <h1 class="mt-2 text-3xl font-bold sm:text-4xl">{title}</h1>
+    {date && <p class="text-muted-foreground mt-2 text-sm">{date}</p>}
+    <p class="mt-4 text-lg">{description}</p>
+    <Chips items={tags} label={`Technologies for ${title}`} />
+
+    <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+      {liveUrl && <a href={liveUrl} target="_blank" rel="noopener" class={linkCls}>Visit live site →</a>}
+      {repoUrl && <a href={repoUrl} target="_blank" rel="noopener" class={linkCls}>View GitHub repository →</a>}
+    </div>
+
+    {
+      cover && (
+        <figure class="mt-8">
+          <Image src={cover} alt={coverAlt ?? ""} class="border-border w-full rounded-lg border" />
+          {coverAlt && <figcaption class="text-muted-foreground mt-2 text-sm">{coverAlt}</figcaption>}
+        </figure>
+      )
+    }
+
+    {
+      glance.length > 0 && (
+        <section class="border-border mt-8 rounded-lg border p-5" aria-labelledby="glance">
+          <h2 id="glance" class="text-lg font-semibold">At a glance</h2>
+          <dl class="mt-3 grid gap-4 sm:grid-cols-2">
+            {glance.map(g => (
+              <div>
+                <dt class="text-muted-foreground text-xs tracking-wide uppercase">{g.label}</dt>
+                <dd class="mt-1 font-medium">{g.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )
+    }
+
+    <article class="app-prose mt-8 max-w-none">
+      <Content />
+    </article>
+
+    {
+      explore.length > 0 && (
+        <section class="border-border mt-10 border-t pt-6" aria-labelledby="explore">
+          <h2 id="explore" class="text-lg font-semibold">Explore the work</h2>
+          <ul class="mt-3 space-y-2">
+            {explore.map(e => (
+              <li>
+                <a href={e.url} target="_blank" rel="noopener" class={linkCls}>{e.label} →</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </main>
+  <Footer />
+</Layout>
